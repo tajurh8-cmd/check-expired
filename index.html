@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <script>if(!localStorage.getItem('user'))location.href='login.html'</script>
   <style>
-    /* Penyesuaian ringan khusus halaman Dashboard agar lebih compact */
+    /* Penyesuaian ringan agar tampilan lebih compact */
     .hero-card {
       padding: 14px 16px !important;
       margin-bottom: 10px !important;
@@ -60,6 +60,72 @@
       font-size: 1.15rem;
       font-weight: 600;
     }
+
+    /* Styling 4 tombol Ringkasan Monitoring agar bisa diklik & jelas saat aktif */
+    .stat-grid .stat {
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      border: 2px solid transparent;
+    }
+    .stat-grid .stat:active {
+      transform: scale(0.96);
+    }
+    .stat-grid.has-filter .stat:not(.active-filter) {
+      opacity: 0.55;
+    }
+    .stat-grid .stat.active-filter {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2.5px #0d47a1, 0 6px 14px rgba(13, 71, 161, 0.25);
+      transform: translateY(-2px);
+    }
+    .stat-grid .stat.active-filter::after {
+      content: "✓";
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #ffffff;
+      color: #0d47a1;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Styling tombol Input menonjol di Bottom Nav */
+    .bottom-nav {
+      overflow: visible !important;
+    }
+    .bottom-nav .nav-input-fab {
+      position: relative;
+      color: #0d47a1 !important;
+      font-weight: 700 !important;
+    }
+    .bottom-nav .nav-input-fab .fab-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #0d47a1;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      margin: -22px auto 2px;
+      box-shadow: 0 4px 12px rgba(13, 71, 161, 0.35);
+      border: 3px solid #ffffff;
+    }
+    .bottom-nav .nav-input-fab .fab-circle i {
+      margin: 0 !important;
+      font-size: 1.2rem !important;
+    }
+
+    /* Drawer menu */
     .drawer-menu-item {
       display: flex;
       align-items: center;
@@ -117,17 +183,17 @@
       <div id="todayNotice" class="card-soft px-3 py-2 small d-none"></div>
     </section>
 
-    <!-- Ringkasan Monitoring -->
+    <!-- Ringkasan Monitoring (Bisa Diklik untuk Filter) -->
     <section class="section pt-1 pb-2">
       <div class="section-title mb-2">
         <h2>Ringkasan Monitoring</h2>
-        <a href="#list">Lihat semua <i class="bi bi-chevron-right"></i></a>
+        <a href="#list" id="resetFilterLink">Lihat semua <i class="bi bi-chevron-right"></i></a>
       </div>
-      <div class="stat-grid">
-        <div class="stat red"><b id="bawah6">0</b><span>&lt; 6 Bulan</span></div>
-        <div class="stat orange"><b id="bulan6_12">0</b><span>6–12 Bulan</span></div>
-        <div class="stat blue"><b id="tahun1_2">0</b><span>1–2 Tahun</span></div>
-        <div class="stat green"><b id="atas2">0</b><span>&gt; 2 Tahun</span></div>
+      <div class="stat-grid" id="statGrid">
+        <div class="stat red" role="button" tabindex="0" data-filter="< 6 Bulan"><b id="bawah6">0</b><span>&lt; 6 Bulan</span></div>
+        <div class="stat orange" role="button" tabindex="0" data-filter="6–12 Bulan"><b id="bulan6_12">0</b><span>6–12 Bulan</span></div>
+        <div class="stat blue" role="button" tabindex="0" data-filter="1–2 Tahun"><b id="tahun1_2">0</b><span>1–2 Tahun</span></div>
+        <div class="stat green" role="button" tabindex="0" data-filter="> 2 Tahun"><b id="atas2">0</b><span>&gt; 2 Tahun</span></div>
       </div>
     </section>
 
@@ -148,8 +214,11 @@
 
     <!-- Daftar Produk & Pencarian -->
     <section class="section pt-2">
-      <div class="section-title mb-2">
-        <h2>Produk Berdasarkan Tanggal Tarik</h2>
+      <div class="section-title mb-2 d-flex align-items-center justify-content-between">
+        <h2 class="mb-0">Produk Berdasarkan Tanggal Tarik</h2>
+        <button id="activeFilterBadge" type="button" class="badge rounded-pill text-bg-primary border-0 d-none">
+          <span id="activeFilterText"></span> <i class="bi bi-x ms-1"></i>
+        </button>
       </div>
       <div class="mb-3">
         <div class="input-group">
@@ -169,6 +238,9 @@
         </div>
       </div>
       <div id="list"></div>
+      <div id="filterEmptyState" class="card-soft p-4 text-center text-secondary small d-none">
+        Tidak ada produk pada kategori <strong id="emptyFilterName"></strong> yang sedang ditampilkan.
+      </div>
     </section>
   </div>
 
@@ -207,11 +279,14 @@
     </div>
   </div>
 
-  <!-- Bottom Navigation -->
+  <!-- Bottom Navigation (dengan tombol Input menonjol di tengah) -->
   <nav class="bottom-nav">
     <a class="active" href="index.html"><i class="bi bi-house-door-fill"></i>Dashboard</a>
-    <a href="input.html"><i class="bi bi-upc-scan"></i>Input</a>
     <a href="#list"><i class="bi bi-file-earmark-text"></i>Riwayat</a>
+    <a href="input.html" class="nav-input-fab">
+      <div class="fab-circle"><i class="bi bi-upc-scan"></i></div>
+      Input
+    </a>
     <a id="adminBtn" class="d-none" href="admin.html"><i class="bi bi-gear"></i>Admin</a>
     <a href="label-expired.html"><i class="bi bi-tags"></i>Label</a>
   </nav>
@@ -228,6 +303,101 @@
     if(['ADMIN','SUPERADMIN'].includes(String(u.role||'').toUpperCase()))document.getElementById('adminBtn').classList.remove('d-none');
     function logout(){localStorage.removeItem('user');location.href='login.html'}
     if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js'));
+
+    // --- Filter Interaktif 4 Kartu Ringkasan Monitoring ---
+    (function initStatFilter() {
+      const statGrid = document.getElementById('statGrid');
+      const statCards = Array.from(statGrid.querySelectorAll('.stat[data-filter]'));
+      const listEl = document.getElementById('list');
+      const badgeBtn = document.getElementById('activeFilterBadge');
+      const badgeText = document.getElementById('activeFilterText');
+      const emptyEl = document.getElementById('filterEmptyState');
+      const emptyName = document.getElementById('emptyFilterName');
+      const resetLink = document.getElementById('resetFilterLink');
+      let activeFilter = null;
+
+      function normalizeText(str) {
+        return (str || '')
+          .toLowerCase()
+          .replace(/[–—−]/g, '-')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function applyFilter() {
+        const items = Array.from(listEl.children);
+        const target = activeFilter ? normalizeText(activeFilter) : null;
+        let visibleCount = 0;
+
+        items.forEach(item => {
+          if (!target) {
+            item.style.removeProperty('display');
+            visibleCount++;
+            return;
+          }
+          const content = normalizeText(item.textContent);
+          const match = content.includes(target);
+          item.style.display = match ? '' : 'none';
+          if (match) visibleCount++;
+        });
+
+        // Update state visual tombol statistik
+        statGrid.classList.toggle('has-filter', !!activeFilter);
+        statCards.forEach(card => {
+          card.classList.toggle('active-filter', card.dataset.filter === activeFilter);
+        });
+
+        // Update badge filter aktif
+        if (activeFilter) {
+          badgeText.textContent = activeFilter;
+          badgeBtn.classList.remove('d-none');
+        } else {
+          badgeBtn.classList.add('d-none');
+        }
+
+        // Tampilkan pesan kosong jika tidak ada hasil
+        if (activeFilter && visibleCount === 0 && items.length > 0) {
+          emptyName.textContent = activeFilter;
+          emptyEl.classList.remove('d-none');
+        } else {
+          emptyEl.classList.add('d-none');
+        }
+      }
+
+      function toggleFilter(value) {
+        activeFilter = (activeFilter === value) ? null : value;
+        applyFilter();
+        if (activeFilter) {
+          listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      statCards.forEach(card => {
+        card.addEventListener('click', () => toggleFilter(card.dataset.filter));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleFilter(card.dataset.filter);
+          }
+        });
+      });
+
+      badgeBtn.addEventListener('click', () => {
+        activeFilter = null;
+        applyFilter();
+      });
+
+      resetLink.addEventListener('click', () => {
+        activeFilter = null;
+        applyFilter();
+      });
+
+      // Terapkan ulang filter otomatis jika dashboard.js me-render ulang #list (misal saat mencari teks)
+      const observer = new MutationObserver(() => {
+        if (activeFilter) applyFilter();
+      });
+      observer.observe(listEl, { childList: true });
+    })();
   </script>
 </body>
 </html>
