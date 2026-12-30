@@ -451,6 +451,64 @@
       });
       observer.observe(listEl, { childList: true });
     })();
+        // --- Gabungkan Badge Bulan & Sisa Hari ke Satu Pill di Kiri Bawah ---
+    (function mergeProductBadges() {
+      const listEl = document.getElementById('list');
+      if (!listEl) return;
+
+      const labelPattern = /^(<\s*6\s*Bulan|6\s*[–-]\s*12\s*Bulan|1\s*[–-]\s*2\s*Tahun|>\s*2\s*Tahun)$/i;
+      const sisaPattern = /sisa\s+\d+\s+hari|lewat|hari\s+ini|expired/i;
+
+      function processCards() {
+        Array.from(listEl.children).forEach(card => {
+          if (card.dataset.badgeMerged === '1') return;
+
+          // Cari elemen badge kategori bulan (di samping tombol delete)
+          const allEls = Array.from(card.querySelectorAll('span, div, small, b, strong, p'));
+          const badgeEl = allEls.find(el => {
+            if (el.children.length > 0) return false;
+            return labelPattern.test(el.textContent.trim());
+          });
+
+          // Cari elemen teks "Sisa X hari" (di kiri bawah)
+          const sisaEl = allEls.find(el => {
+            if (el.children.length > 0 || el === badgeEl) return false;
+            const txt = el.textContent.trim();
+            return sisaPattern.test(txt) && txt.length < 30;
+          });
+
+          if (!badgeEl || !sisaEl) return;
+
+          // Ambil warna background & teks asli dari badge bulan
+          const cs = window.getComputedStyle(badgeEl);
+          const bg = cs.backgroundColor;
+          const color = cs.color;
+
+          const monthText = badgeEl.textContent.trim();
+          const sisaText = sisaEl.textContent.trim();
+
+          // Ubah tampilan "Sisa X hari" di kiri menjadi pill gabungan
+          sisaEl.textContent = `${monthText} | ${sisaText}`;
+          sisaEl.style.display = 'inline-block';
+          sisaEl.style.backgroundColor = bg;
+          sisaEl.style.color = color;
+          sisaEl.style.padding = '4px 10px';
+          sisaEl.style.borderRadius = '999px';
+          sisaEl.style.fontSize = '0.78rem';
+          sisaEl.style.fontWeight = '700';
+          sisaEl.style.lineHeight = '1.2';
+
+          // Sembunyikan badge bulan lama di samping tombol delete
+          badgeEl.style.display = 'none';
+          card.dataset.badgeMerged = '1';
+        });
+      }
+
+      processCards();
+      const mergeObserver = new MutationObserver(processCards);
+      mergeObserver.observe(listEl, { childList: true, subtree: true });
+    })();
+
   </script>
 </body>
 </html>
