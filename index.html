@@ -180,7 +180,13 @@
     </section>
 
     <section class="section pt-0 pb-2">
-      <div id="todayNotice" class="card-soft px-3 py-2 small d-none"></div>
+      <div class="d-flex align-items-stretch gap-2">
+        <div id="todayNotice" class="card-soft px-3 py-2 small flex-grow-1 d-none"></div>
+        <a href="jadwal.html" class="card-soft px-3 py-2 small fw-semibold text-primary text-decoration-none d-flex align-items-center gap-1 flex-shrink-0 ms-auto" style="white-space:nowrap;">
+          <i class="bi bi-calendar-week"></i>
+          <span>Jadwal</span>
+        </a>
+      </div>
     </section>
 
     <!-- Ringkasan Monitoring (Bisa Diklik untuk Filter) -->
@@ -267,6 +273,15 @@
           <div class="small text-secondary fw-normal">Input &amp; print label terpisah</div>
         </div>
       </a>
+      <a href="jadwal.html" class="drawer-menu-item">
+        <div class="icon-box bg-info-subtle text-info-emphasis">
+          <i class="bi bi-calendar-month"></i>
+        </div>
+        <div>
+          <div class="lh-sm">Jadwal Cek Rak</div>
+          <div class="small text-secondary fw-normal">Atur jadwal bulanan &amp; master rak</div>
+        </div>
+      </a>
 
       <div class="mt-auto border-top pt-2">
         <button onclick="logout()" class="drawer-menu-item w-100 border-0 bg-transparent text-danger">
@@ -296,108 +311,5 @@
   <script type="module" src="dashboard.js?v=search-deskripsi-1"></script>
   <script>
     const u=JSON.parse(localStorage.getItem('user'));
-    document.getElementById('storeCode').textContent=`${u.storeid} - ${u.storename}`;
-    document.getElementById('drawerStoreName').textContent=`${u.storeid} - ${u.storename}`;
-    document.getElementById('greeting').textContent=`Halo, ${(u.username||'User').split(' ')[0]}!`;
-    document.getElementById('userInfo').textContent=`${u.username} • ${u.role||'USER'}`;
-    if(['ADMIN','SUPERADMIN'].includes(String(u.role||'').toUpperCase()))document.getElementById('adminBtn').classList.remove('d-none');
-    function logout(){localStorage.removeItem('user');location.href='login.html'}
-    if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js'));
-
-    // --- Filter Interaktif 4 Kartu Ringkasan Monitoring ---
-    (function initStatFilter() {
-      const statGrid = document.getElementById('statGrid');
-      const statCards = Array.from(statGrid.querySelectorAll('.stat[data-filter]'));
-      const listEl = document.getElementById('list');
-      const badgeBtn = document.getElementById('activeFilterBadge');
-      const badgeText = document.getElementById('activeFilterText');
-      const emptyEl = document.getElementById('filterEmptyState');
-      const emptyName = document.getElementById('emptyFilterName');
-      const resetLink = document.getElementById('resetFilterLink');
-      let activeFilter = null;
-
-      function normalizeText(str) {
-        return (str || '')
-          .toLowerCase()
-          .replace(/[–—−]/g, '-')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-
-      function applyFilter() {
-        const items = Array.from(listEl.children);
-        const target = activeFilter ? normalizeText(activeFilter) : null;
-        let visibleCount = 0;
-
-        items.forEach(item => {
-          if (!target) {
-            item.style.removeProperty('display');
-            visibleCount++;
-            return;
-          }
-          const content = normalizeText(item.textContent);
-          const match = content.includes(target);
-          item.style.display = match ? '' : 'none';
-          if (match) visibleCount++;
-        });
-
-        // Update state visual tombol statistik
-        statGrid.classList.toggle('has-filter', !!activeFilter);
-        statCards.forEach(card => {
-          card.classList.toggle('active-filter', card.dataset.filter === activeFilter);
-        });
-
-        // Update badge filter aktif
-        if (activeFilter) {
-          badgeText.textContent = activeFilter;
-          badgeBtn.classList.remove('d-none');
-        } else {
-          badgeBtn.classList.add('d-none');
-        }
-
-        // Tampilkan pesan kosong jika tidak ada hasil
-        if (activeFilter && visibleCount === 0 && items.length > 0) {
-          emptyName.textContent = activeFilter;
-          emptyEl.classList.remove('d-none');
-        } else {
-          emptyEl.classList.add('d-none');
-        }
-      }
-
-      function toggleFilter(value) {
-        activeFilter = (activeFilter === value) ? null : value;
-        applyFilter();
-        if (activeFilter) {
-          listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
-
-      statCards.forEach(card => {
-        card.addEventListener('click', () => toggleFilter(card.dataset.filter));
-        card.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleFilter(card.dataset.filter);
-          }
-        });
-      });
-
-      badgeBtn.addEventListener('click', () => {
-        activeFilter = null;
-        applyFilter();
-      });
-
-      resetLink.addEventListener('click', () => {
-        activeFilter = null;
-        applyFilter();
-      });
-
-      // Terapkan ulang filter otomatis jika dashboard.js me-render ulang #list (misal saat mencari teks)
-      const observer = new MutationObserver(() => {
-        if (activeFilter) applyFilter();
-      });
-      observer.observe(listEl, { childList: true });
-    })();
-  </script>
-</body>
-</html>
+    document.getElementById('storeCode').textContent=`${u.storeid} -${u.storename}`;
+    document.getElementById('drawerStoreName').textContent=`${u.storeid} -${
