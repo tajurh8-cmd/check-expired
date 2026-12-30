@@ -12,14 +12,35 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <script>if(!localStorage.getItem('user'))location.href='login.html'</script>
   <style>
-    /* Penyesuaian ringan agar tampilan lebih compact */
+    /* Pastikan informasi user di hero-card selalu tampil jelas */
     .hero-card {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
       padding: 14px 16px !important;
       margin-bottom: 10px !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+    .hero-card .eyebrow {
+      display: block !important;
+      visibility: visible !important;
+      color: #0d47a1;
+      font-weight: 700;
+      font-size: 0.72rem;
     }
     .hero-card h1 {
+      display: block !important;
+      visibility: visible !important;
       font-size: 1.35rem !important;
       margin-bottom: 2px !important;
+      color: #111827;
+    }
+    .hero-card .store-line {
+      display: block !important;
+      visibility: visible !important;
+      font-size: 0.75rem;
+      color: #6c757d;
     }
     .compact-total {
       display: flex;
@@ -169,22 +190,23 @@
       </div>
     </header>
 
-    <!-- Hero + Jadwal Lebih Ringkas -->
+    <!-- Hero + Informasi User -->
     <section class="hero-card">
       <div>
         <div class="eyebrow" id="storeCode">TOKO</div>
         <h1 id="greeting">Halo!</h1>
-        <div class="store-line" id="userInfo"></div>
+        <div class="store-line" id="userInfo">Memuat info user...</div>
       </div>
       <div class="mascot-bubble">👋</div>
     </section>
 
+    <!-- Baris Jadwal Hari Ini + Tombol BUAT JADWAL -->
     <section class="section pt-0 pb-2">
       <div class="d-flex align-items-stretch gap-2">
         <div id="todayNotice" class="card-soft px-3 py-2 small flex-grow-1 d-none"></div>
-        <a href="jadwal.html" class="card-soft px-3 py-2 small fw-semibold text-primary text-decoration-none d-flex align-items-center gap-1 flex-shrink-0 ms-auto" style="white-space:nowrap;">
-          <i class="bi bi-calendar-week"></i>
-          <span>Jadwal</span>
+        <a href="jadwal.html" class="card-soft px-3 py-2 small fw-bold text-primary text-decoration-none d-flex align-items-center gap-1 flex-shrink-0 ms-auto" style="white-space:nowrap;">
+          <i class="bi bi-calendar-plus"></i>
+          <span>BUAT JADWAL</span>
         </a>
       </div>
     </section>
@@ -310,6 +332,125 @@
   <script src="ui-dialog.js"></script>
   <script type="module" src="dashboard.js?v=search-deskripsi-1"></script>
   <script>
-    const u=JSON.parse(localStorage.getItem('user'));
-    document.getElementById('storeCode').textContent=`${u.storeid} -${u.storename}`;
-    document.getElementById('drawerStoreName').textContent=`${u.storeid} -${
+    // Render info user dengan aman agar tidak pernah hilang
+    (function renderUserInfo() {
+      try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        const storeText = [u.storeid, u.storename].filter(Boolean).join(' - ') || 'TOKO';
+        const firstName = String(u.username || 'User').trim().split(' ')[0];
+        const infoText = `${u.username || 'User'} • ${u.role || 'USER'}`;
+
+        const storeEl = document.getElementById('storeCode');
+        const drawerStoreEl = document.getElementById('drawerStoreName');
+        const greetingEl = document.getElementById('greeting');
+        const userInfoEl = document.getElementById('userInfo');
+        const adminBtn = document.getElementById('adminBtn');
+
+        if (storeEl) storeEl.textContent = storeText;
+        if (drawerStoreEl) drawerStoreEl.textContent = storeText;
+        if (greetingEl) greetingEl.textContent = `Halo, ${firstName}!`;
+        if (userInfoEl) userInfoEl.textContent = infoText;
+        if (adminBtn && ['ADMIN', 'SUPERADMIN'].includes(String(u.role || '').toUpperCase())) {
+          adminBtn.classList.remove('d-none');
+        }
+      } catch (e) {
+        console.error('Gagal memuat info user:', e);
+      }
+    })();
+
+    function logout(){localStorage.removeItem('user');location.href='login.html'}
+    if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js'));
+
+    // --- Filter Interaktif 4 Kartu Ringkasan Monitoring ---
+    (function initStatFilter() {
+      const statGrid = document.getElementById('statGrid');
+      const statCards = Array.from(statGrid.querySelectorAll('.stat[data-filter]'));
+      const listEl = document.getElementById('list');
+      const badgeBtn = document.getElementById('activeFilterBadge');
+      const badgeText = document.getElementById('activeFilterText');
+      const emptyEl = document.getElementById('filterEmptyState');
+      const emptyName = document.getElementById('emptyFilterName');
+      const resetLink = document.getElementById('resetFilterLink');
+      let activeFilter = null;
+
+      function normalizeText(str) {
+        return (str || '')
+          .toLowerCase()
+          .replace(/[–—−]/g, '-')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function applyFilter() {
+        const items = Array.from(listEl.children);
+        const target = activeFilter ? normalizeText(activeFilter) : null;
+        let visibleCount = 0;
+
+        items.forEach(item => {
+          if (!target) {
+            item.style.removeProperty('display');
+            visibleCount++;
+            return;
+          }
+          const content = normalizeText(item.textContent);
+          const match = content.includes(target);
+          item.style.display = match ? '' : 'none';
+          if (match) visibleCount++;
+        });
+
+        statGrid.classList.toggle('has-filter', !!activeFilter);
+        statCards.forEach(card => {
+          card.classList.toggle('active-filter', card.dataset.filter === activeFilter);
+        });
+
+        if (activeFilter) {
+          badgeText.textContent = activeFilter;
+          badgeBtn.classList.remove('d-none');
+        } else {
+          badgeBtn.classList.add('d-none');
+        }
+
+        if (activeFilter && visibleCount === 0 && items.length > 0) {
+          emptyName.textContent = activeFilter;
+          emptyEl.classList.remove('d-none');
+        } else {
+          emptyEl.classList.add('d-none');
+        }
+      }
+
+      function toggleFilter(value) {
+        activeFilter = (activeFilter === value) ? null : value;
+        applyFilter();
+        if (activeFilter) {
+          listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      statCards.forEach(card => {
+        card.addEventListener('click', () => toggleFilter(card.dataset.filter));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleFilter(card.dataset.filter);
+          }
+        });
+      });
+
+      badgeBtn.addEventListener('click', () => {
+        activeFilter = null;
+        applyFilter();
+      });
+
+      resetLink.addEventListener('click', () => {
+        activeFilter = null;
+        applyFilter();
+      });
+
+      const observer = new MutationObserver(() => {
+        if (activeFilter) applyFilter();
+      });
+      observer.observe(listEl, { childList: true });
+    })();
+  </script>
+</body>
+</html>
